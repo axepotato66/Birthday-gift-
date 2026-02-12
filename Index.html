@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Shake for a Surprise!</title>
+<style>
+  body { 
+    background-color: #fce4ec; 
+    font-family: 'Courier New', Courier, monospace;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; 
+    height: 100vh; margin: 0; overflow: hidden; transition: background 0.8s;
+    text-align: center;
+  }
+
+  /* Intense Shake Animation for the Box */
+  @keyframes intense-shake {
+    0% { transform: translate(2px, 2px) rotate(0deg); }
+    20% { transform: translate(-4px, -6px) rotate(-4deg); }
+    40% { transform: translate(-6px, 0px) rotate(4deg); }
+    60% { transform: translate(6px, 5px) rotate(0deg); }
+    80% { transform: translate(-2px, 5px) rotate(-2deg); }
+    100% { transform: translate(2px, -3px) rotate(-2deg); }
+  }
+
+  .is-shaking { animation: intense-shake 0.15s infinite; }
+
+  #gift-box { font-size: 150px; user-select: none; }
+
+  #meter-container {
+    width: 250px; height: 15px; background: #ddd; border-radius: 10px; 
+    margin: 20px 0; display: none; overflow: hidden;
+  }
+  #meter-fill {
+    width: 0%; height: 100%; background: linear-gradient(to right, #ff4d4d, #ff8080);
+    transition: width 0.1s;
+  }
+
+  #cat-stage { display: none; animation: bounceIn 0.8s ease-out; }
+
+  @keyframes bounceIn {
+    0% { transform: scale(0); }
+    100% { transform: scale(1); }
+  }
+
+  .cat-img { 
+    width: 280px; border: 8px solid white; border-radius: 20px; 
+    box-shadow: 0 15px 30px rgba(0,0,0,0.3); cursor: pointer;
+  }
+
+  .confetti { position: absolute; width: 10px; height: 10px; z-index: 10; pointer-events: none; }
+  
+  #start-btn {
+    padding: 15px 30px; font-size: 20px; background: #ff4d4d; color: white;
+    border: none; border-radius: 50px; cursor: pointer; box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+  }
+</style>
+</head>
+<body>
+
+  <div id="permission-screen">
+    <h2>Ready for your gift?</h2>
+    <button id="start-btn" onclick="requestPermission()">I'M READY!</button>
+  </div>
+
+  <div id="setup" style="display:none;">
+    <h2 id="instruction">ACTUALLY SHAKE YOUR PHONE! 📱</h2>
+    <div id="meter-container"><div id="meter-fill"></div></div>
+    <div id="gift-box">🎁</div>
+  </div>
+
+  <div id="cat-stage">
+    <h1 id="cat-status" style="color: white;">OH NO! HE'S CRYING! 😭</h1>
+    <img id="cat-img" class="cat-img" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS2efPOt4IEEyRxfhzTmXgwOs-VlJFVC3G9NeYp1Cnv8aBsGgBcBUACR4GOR15sAzEvcpjS8bpOSkPD7iEYHlqvN30MvNA3&s&ec=121528429" onclick="comfortCat()">
+    <p id="hint" style="color: white; margin-top: 15px;">He's scared! Touch him to say sorry...</p>
+  </div>
+
+  <script>
+    let shakeProgress = 0;
+    let isFinished = false;
+
+    async function requestPermission() {
+      // For iOS 13+ support
+      if (typeof DeviceMotionEvent.requestPermission === 'function') {
+        const permission = await DeviceMotionEvent.requestPermission();
+        if (permission === 'granted') {
+          initShake();
+        } else {
+          alert("I need motion access to let you shake the box! Try again.");
+        }
+      } else {
+        // Android or older browsers
+        initShake();
+      }
+    }
+
+    function initShake() {
+      document.getElementById('permission-screen').style.display = 'none';
+      document.getElementById('setup').style.display = 'block';
+      document.getElementById('meter-container').style.display = 'block';
+
+      window.addEventListener('devicemotion', (event) => {
+        if (isFinished) return;
+
+        const acc = event.accelerationIncludingGravity;
+        // Calculate the total movement force
+        const totalMovement = Math.abs(acc.x) + Math.abs(acc.y) + Math.abs(acc.z);
+
+        if (totalMovement > 15) { // Threshold for a "real" shake
+          document.getElementById('gift-box').classList.add('is-shaking');
+          shakeProgress += 1.5;
+          document.getElementById('meter-fill').style.width = shakeProgress + '%';
+          
+          if (shakeProgress >= 100) {
+            revealCat();
+          }
+        } else {
+          document.getElementById('gift-box').classList.remove('is-shaking');
+        }
+      });
+    }
+
+    function revealCat() {
+      isFinished = true;
+      document.getElementById('setup').style.display = 'none';
+      document.getElementById('cat-stage').style.display = 'block';
+      document.body.style.backgroundColor = "#2c3e50";
+    }
+
+    function comfortCat() {
+      const img = document.getElementById('cat-img');
+      img.src = "https://i.pinimg.com/474x/63/87/67/638767504ac85b0d0e224e1bc9fc5cc8.jpg";
+      document.getElementById('cat-status').innerHTML = "HAPPY BIRTHDAY!!! 🎉";
+      document.getElementById('cat-status').style.color = "#ff4d4d";
+      document.getElementById('hint').innerHTML = "You saved the kitty! ❤️";
+      document.body.style.backgroundColor = "#fff0f5";
+      spawnConfetti();
+    }
+
+    function spawnConfetti() {
+      for(let i = 0; i < 80; i++) {
+        const c = document.createElement('div');
+        c.className = 'confetti';
+        c.style.left = Math.random() * 100 + 'vw';
+        c.style.top = '-10px';
+        c.style.backgroundColor = `hsl(${Math.random() * 360}, 100%, 50%)`;
+        document.body.appendChild(c);
+        
+        c.animate([
+          { transform: 'translateY(0) rotate(0deg)', opacity: 1 },
+          { transform: `translateY(100vh) rotate(${Math.random() * 360}deg)`, opacity: 0 }
+        ], { duration: 2000 + Math.random() * 3000, fill: 'forwards' });
+      }
+    }
+  </script>
+</body>
+</html>
